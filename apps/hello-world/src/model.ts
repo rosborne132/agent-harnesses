@@ -31,6 +31,8 @@ export function createLocalModels(config: LocalModelConfig): Models {
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     contextWindow: config.contextWindow,
     maxTokens: 4096,
+    // Qwen3.5 thinks by default, even with `reasoning: false`, and can spend all of `maxTokens` doing it.
+    samplingParams: { reasoning_effort: "none" },
     compat: { supportsDeveloperRole: false, supportsReasoningEffort: false },
   };
   const provider = createProvider({

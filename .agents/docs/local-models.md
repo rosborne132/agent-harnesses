@@ -70,6 +70,7 @@ const model: Model<"openai-completions"> = {
   cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
   contextWindow: 32768, // must match the --context-length the model was loaded with (`lms ps`), not the model's max
   maxTokens: 4096,
+  samplingParams: { reasoning_effort: "none" }, // turns thinking off, see "Thinking"
   compat: { supportsDeveloperRole: false, supportsReasoningEffort: false },
 };
 
@@ -115,7 +116,9 @@ Qwen3.5 returned a `thinking` block even with `reasoning: false`: it thinks by d
   (`configure({ tools })` / `modelTools`), keep sections short, and set `maxTurns` to bound loops. Expect worse tool
   choice and argument errors than frontier models.
 - **No prompt-cache savings.** Cost is latency, not dollars: prefill time grows with context.
-- **Thinking.** Leave `reasoning: false` for speed, or map levels with `thinkingLevelMap`.
+- **Thinking.** `reasoning: false` does not stop Qwen3.5 thinking: on a note-taking prompt it used all 4096 output
+  tokens and returned no text. Send `reasoning_effort: "none"` (`samplingParams` on the model). Verified 2026-12-26:
+  `chat_template_kwargs: { enable_thinking: false }` had no effect.
 - **Memory.** Ollama may still hold a resident model (~5 GB). Free it before loading the 9B: `ollama stop qwen3.5:4b`.
 - **Timeouts/retries.** Cold loads take minutes. Raise `settings.stream.timeoutMs` and keep `settings.retry` modest.
 - **Tests never use local models.** Use pi-ai's faux provider (see AGENTS.md); local models are for real runs only.

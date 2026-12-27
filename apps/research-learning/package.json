@@ -2,5 +2,8 @@
   "name": "@agent-harnesses/research-learning",
   "private": true,
   "version": "0.0.0",
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "@earendil-works/pi-ai": "catalog:"
+  }
 }
