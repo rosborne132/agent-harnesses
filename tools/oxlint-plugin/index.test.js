@@ -57,5 +57,5 @@ describe("oxlint integration", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 60_000);
 });

@@ -19,6 +19,7 @@ After every change, run `pnpm validate` (format check, lint, typecheck, tests) a
 ## Reference docs
 
 - `.agents/docs/pi-durable.md`: pi-durable cheat sheet. Read before writing harness code.
+- `.agents/docs/verified-api.md`: pi API names confirmed against installed types. Prefer over memory and over `pi-durable.md`.
 - `.agents/docs/local-models.md`: local model setup (LM Studio `qwen/qwen3.5-9b`, not Ollama). Read before choosing or wiring a model.
 - `.agents/docs/decisions.md`: architecture decisions already made.
 - `.agents/docs/gotchas.md`: environment and repo traps (sha256 remote, broken Intel binaries).
