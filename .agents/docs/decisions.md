@@ -52,3 +52,8 @@ SQLite file between harnesses. JSONL keeps all history in memory: avoid for long
 
 Expose a harness to Claude Code/Codex with a thin MCP server (`submit_task` returns at once; poll `get_status`).
 stdout is the protocol channel: log to stderr only. Wrapper will live in `packages/mcp-kit` once needed.
+
+## Local model for development: LM Studio `qwen/qwen3.5-9b`
+
+Harnesses are developed against `qwen/qwen3.5-9b` served by LM Studio. Ollama is not used. Unit tests still use
+the faux provider. Details and setup: `.agents/docs/local-models.md`.
