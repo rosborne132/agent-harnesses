@@ -1,0 +1,24 @@
+{
+  "name": "agent-harnesses",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "oxlint . && biome lint .",
+    "format": "biome format --write .",
+    "check": "biome check . && oxlint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^22.0.0",
+    "oxlint": "^1.99.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@12.31.0"
+}

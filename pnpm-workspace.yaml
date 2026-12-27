@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packages/*
+
+# One pinned version per shared dependency; apps reference these as "catalog:".
+# catalog:
+#   "@earendil-works/pi-durable": "x.y.z"

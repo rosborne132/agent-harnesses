@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+.agent-state
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.DS_Store
