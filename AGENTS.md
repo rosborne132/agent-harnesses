@@ -16,6 +16,12 @@ After every change, run `pnpm validate` (format check, lint, typecheck, tests) a
 - `pnpm format` auto-fixes formatting. `pnpm check` is a quick Biome + Oxlint pass while iterating.
 - In your final report, list which checks ran and their results. If one couldn't run, say so.
 
+## Reference docs
+
+- `.agents/docs/pi-durable.md`: pi-durable cheat sheet. Read before writing harness code.
+- `.agents/docs/decisions.md`: architecture decisions already made.
+- `.agents/docs/gotchas.md`: environment and repo traps (sha256 remote, broken Intel binaries).
+
 ## Rules
 
 - `@earendil-works/*` is experimental: pin exact versions, verify API names against installed types, not memory.
