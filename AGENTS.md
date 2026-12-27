@@ -7,10 +7,14 @@ Monorepo of pi-durable agent harnesses. pnpm workspaces, Node 22, TypeScript (ES
 - `apps/<name>`: one harness per app, own entry point and storage.
 - `packages/<name>`: shared extensions/kits. Add only when two apps need it.
 
-## Commands
+## Validating your work
 
-- `pnpm check` (Biome + Oxlint), `pnpm typecheck`, `pnpm test`.
-- Run all three before finishing a change.
+After every change, run `pnpm validate` (format check, lint, typecheck, tests) and fix every failure before reporting the work as done.
+
+- Fix the code, not the checks: never loosen lint rules, limits, or tests to get a pass.
+- Add or update unit tests for new or changed logic.
+- `pnpm format` auto-fixes formatting. `pnpm check` is a quick Biome + Oxlint pass while iterating.
+- In your final report, list which checks ran and their results. If one couldn't run, say so.
 
 ## Rules
 

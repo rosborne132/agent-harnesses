@@ -28,13 +28,15 @@ cp .env.template .env
 
 ## Scripts
 
-| Command          | What                 |
-| ---------------- | -------------------- |
-| `pnpm check`     | Biome check + Oxlint |
-| `pnpm lint`      | Oxlint + Biome lint  |
-| `pnpm format`    | Biome format (write) |
-| `pnpm typecheck` | `tsc --noEmit`       |
-| `pnpm test`      | Vitest               |
+| Command             | What                                                                     |
+| ------------------- | ------------------------------------------------------------------------ |
+| `pnpm check`        | Biome check + Oxlint                                                     |
+| `pnpm lint`         | Oxlint (incl. `local/max-file-tokens`, 5000-token file cap) + Biome lint |
+| `pnpm format`       | Biome format (write)                                                     |
+| `pnpm typecheck`    | `tsc --noEmit`                                                           |
+| `pnpm test`         | Vitest                                                                   |
+| `pnpm format:check` | Biome format (no write)                                                  |
+| `pnpm validate`     | format:check, lint, typecheck, test: run before finishing a change       |
 
 ## Conventions
 
