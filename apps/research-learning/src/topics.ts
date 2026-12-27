@@ -1,0 +1,113 @@
+import { BACKGROUND_CONTEXT as context } from "@earendil-works/chord/context";
+import {
+  type ConversationId,
+  configure,
+  defineDoc,
+  type Harness,
+  type ModelRef,
+} from "@earendil-works/pi-durable";
+import {
+  addSources,
+  applyUpdate,
+  emptyNote,
+  type Note,
+  type NoteSource,
+  type NoteUpdate,
+  topicSlug,
+} from "./note.ts";
+
+type Topic = { title: string; conversationId: number };
+
+/** Session-wide map of topic slug to the conversation that holds its note. */
+const TopicIndex = defineDoc<{ topics: Record<string, Topic> }>({
+  kind: "research.topic-index",
+  version: 1,
+  scope: "session",
+  initial: () => ({ topics: {} }),
+  checkpointWhen: () => false,
+});
+
+const NoteDoc = defineDoc<Note>({
+  kind: "research.note",
+  version: 1,
+  scope: "conversation",
+  history: "latest",
+  fork: "current",
+  initial: () => emptyNote(""),
+  // Notes are rewritten often: store a full copy now and then so loading does not replay a long chain.
+  checkpointWhen: (_value, _ops, info) => info.deltasSinceBase >= 20,
+});
+
+export interface OpenedTopic {
+  slug: string;
+  title: string;
+  conversationId: ConversationId;
+  isNew: boolean;
+}
+
+/** One conversation and one note per topic, stored in the harness storage. */
+export class TopicStore {
+  readonly #harness: Harness;
+  readonly #model: ModelRef;
+
+  constructor(harness: Harness, model: ModelRef) {
+    this.#harness = harness;
+    this.#model = model;
+  }
+
+  /** The topic with this name, created with an empty note if it does not exist yet. */
+  async open(name: string): Promise<OpenedTopic> {
+    const title = name.trim();
+    const slug = topicSlug(title);
+    return this.#harness.commit(async (tx) => {
+      const index = await tx.doc(TopicIndex);
+      const existing = index.topics[slug];
+      if (existing) {
+        const conversationId = existing.conversationId as ConversationId;
+        return { slug, title: existing.title, conversationId, isNew: false };
+      }
+      const created = await tx.createConversation({ ownership: { kind: "ownerless" } });
+      await configure(tx, created.id, { model: this.#model });
+      index.topics[slug] = { title, conversationId: created.id };
+      const note = await tx.doc(NoteDoc, created.id);
+      note.topic = title;
+      return { slug, title, conversationId: created.id, isNew: true };
+    }, context);
+  }
+
+  async list(): Promise<{ slug: string; title: string }[]> {
+    const index = await this.#harness.snapshot(TopicIndex, context);
+    return Object.entries(index?.topics ?? {}).map(([slug, { title }]) => ({ slug, title }));
+  }
+
+  async read(conversationId: ConversationId): Promise<Readonly<Note>> {
+    const note = await this.#harness.snapshot(NoteDoc, conversationId, context);
+    if (!note) throw new Error(`conversation ${conversationId} has no note`);
+    return note;
+  }
+
+  /** The model's changes. */
+  async update(conversationId: ConversationId, update: NoteUpdate): Promise<void> {
+    await this.#edit(conversationId, (note) => applyUpdate(note, update));
+  }
+
+  /** Pages that were actually fetched. */
+  async recordSources(conversationId: ConversationId, sources: NoteSource[]): Promise<void> {
+    await this.#edit(conversationId, (note) => addSources(note, sources));
+  }
+
+  /** The learner's own text; no model-facing path may call this. */
+  async setInMyWords(conversationId: ConversationId, text: string): Promise<void> {
+    await this.#edit(conversationId, (note) => {
+      note.inMyWords = text;
+    });
+  }
+
+  async #edit(conversationId: ConversationId, change: (note: Note) => void): Promise<void> {
+    // Reading first rejects unknown ids, which would otherwise get a new blank note.
+    await this.read(conversationId);
+    await this.#harness.commit(async (tx) => {
+      change(await tx.doc(NoteDoc, conversationId));
+    }, context);
+  }
+}

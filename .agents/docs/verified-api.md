@@ -81,3 +81,12 @@ import { num, obj, str } from "@earendil-works/pi-schema";
 - LM Studio: `GET /api/v0/models` reports `state: "loaded"` and `loaded_context_length`; `/v1/models` lists everything downloaded.
 - MCP SDK 1.32.3: `McpServer.registerTool(name, { description, inputSchema: { zodShape }, annotations }, handler)`;
   test with `InMemoryTransport.createLinkedPair()` + `Client`; real stdio with `StdioClientTransport`.
+
+## Added while building research-learning notes
+
+- Conversation doc: `defineDoc({ kind, version, scope: "conversation", history: "latest" | "rewindable", fork: "current" | "initial" | "asOf", initial, checkpointWhen })`;
+  in a commit `await tx.doc(Token, conversationId)` (creates it from `initial()` if absent, so check the id first).
+- Read without writing: `await harness.snapshot(Token, context)` for session docs,
+  `harness.snapshot(Token, conversationId, context)` for conversation docs; `undefined` when absent. No registration needed.
+- One-shot completion outside a harness: `models.completeSimple(model, { systemPrompt, messages }, { signal })`;
+  check `stopReason` for `"error"`/`"aborted"`.

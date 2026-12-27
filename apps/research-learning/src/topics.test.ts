@@ -1,0 +1,95 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { BACKGROUND_CONTEXT as context } from "@earendil-works/chord/context";
+import { createModels } from "@earendil-works/pi-ai";
+import {
+  type ConversationId,
+  createRegistry,
+  Harness,
+  MemoryStorage,
+  type Storage,
+} from "@earendil-works/pi-durable";
+import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
+import { describe, expect, it } from "vitest";
+import { TopicStore } from "./topics.ts";
+
+const model = { provider: "faux", modelId: "faux" };
+
+async function openStore(storage: Storage = new MemoryStorage()) {
+  const harness = await Harness.open(
+    storage,
+    { models: createModels(), registry: createRegistry() },
+    context,
+  );
+  return { harness, store: new TopicStore(harness, model) };
+}
+
+describe("TopicStore", () => {
+  it("gives each topic one conversation and note", async () => {
+    const { harness, store } = await openStore();
+
+    const first = await store.open("Agent Harness");
+    const again = await store.open(" agent harness ");
+    const other = await store.open("SQLite");
+
+    expect(first.isNew).toBe(true);
+    expect(again).toMatchObject({ isNew: false, title: "Agent Harness" });
+    expect(again.conversationId).toBe(first.conversationId);
+    expect(other.conversationId).not.toBe(first.conversationId);
+    expect((await store.list()).map((topic) => topic.slug)).toEqual(["agent-harness", "sqlite"]);
+    await harness.close(context);
+  });
+
+  it("keeps the learner's words through model updates", async () => {
+    const { harness, store } = await openStore();
+    const { conversationId } = await store.open("x");
+
+    await store.setInMyWords(conversationId, "mine");
+    await store.update(conversationId, { overview: "O", sections: [{ title: "S", body: "B" }] });
+    await store.update(conversationId, { sections: [{ title: "S", body: "B2" }] });
+
+    expect(await store.read(conversationId)).toMatchObject({
+      topic: "x",
+      overview: "O",
+      inMyWords: "mine",
+      sections: [{ title: "S", body: "B2" }],
+    });
+    await harness.close(context);
+  });
+
+  it("rejects an unknown conversation", async () => {
+    const { harness, store } = await openStore();
+
+    await expect(store.update(999 as ConversationId, { overview: "O" })).rejects.toThrow("no note");
+    await harness.close(context);
+  });
+
+  it("keeps notes across a restart on SQLite", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "research-"));
+    try {
+      const file = join(dir, "session.sqlite");
+      const before = await openStore(await openNodeSqliteStorage(file));
+      const { conversationId } = await before.store.open("x");
+      for (let i = 0; i < 25; i += 1) {
+        await before.store.update(conversationId, { overview: `v${i}` });
+      }
+      await before.store.recordSources(conversationId, [
+        { url: "https://a.test", title: "A", readDate: "2026-01-01" },
+      ]);
+      await before.harness.close(context);
+
+      const after = await openStore(await openNodeSqliteStorage(file));
+      const reopened = await after.store.open("x");
+
+      expect(reopened).toMatchObject({ isNew: false, conversationId });
+      expect(await after.store.read(conversationId)).toMatchObject({
+        overview: "v24",
+        sources: [{ url: "https://a.test" }],
+      });
+      await after.harness.close(context);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
