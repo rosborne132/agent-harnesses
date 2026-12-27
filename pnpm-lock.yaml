@@ -243,6 +243,8 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
 
+  apps/research-learning: {}
+
 packages:
 
   '@anthropic-ai/sdk@0.129.0':
