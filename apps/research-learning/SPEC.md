@@ -8,14 +8,33 @@ Come with a topic you want to understand. Leave with a note you can return to.
 
 ## Session flow
 
-1. **Topic.** You name it (for example "agent harness"). If a note already exists, load it and resume from it.
+1. **Topic.** You name it (for example "agent harness"). For a new topic, say what you already know about it. If a
+   note exists, say what you remember before the note is shown, then resume from it.
 2. **Orient.** Search the web and give a short overview of how others describe the topic, including where they
    disagree. Cite sources.
 3. **Pick.** Offer 3-4 areas to go deeper. The last is always "Other": you type your own question.
 4. **Dig.** Research the chosen area and explain it. You ask follow-ups or push back.
-5. **Loop.** Offer new areas based on what was just covered. A check of understanding (explain it back, short quiz)
-   may be one of the choices. It is optional and never forced. Stop at any time.
-6. **Note.** Update the topic's note.
+5. **Loop.** Offer new areas based on what was just covered. After a dig, "Explain it back" is one of the choices;
+   the agent points out gaps. A short quiz may be offered too. Stop at any time.
+6. **Note.** Update the topic's note, and suggest one source worth reading yourself.
+
+## Learning supports
+
+Every one of these can be skipped, and none is ever forced.
+
+| Support                             | Why                                                    |
+| ----------------------------------- | ------------------------------------------------------ |
+| Ask what you already know           | Fit the overview to your level                         |
+| Recall before showing the note      | Retrieving it helps you keep it                        |
+| Explain it back after a dig         | Finds gaps                                             |
+| "In my words" note section          | The note shows what you understand, not only the model |
+| Suggest one source to read yourself | Summaries alone tend to give shallower understanding   |
+
+Based on a light review on 2026-12-26 (search summaries, not full papers):
+[study techniques](https://www.aft.org/ae/fall2013/dunlosky),
+[expertise reversal](https://www.uky.edu/~gmswan3/EDC608/Kalyuga2007_Article_ExpertiseReversalEffectAndItsI.pdf),
+[LLM summaries vs. web search](https://pmc.ncbi.nlm.nih.gov/articles/PMC12560091/),
+[AI tutor guardrails](https://chibe.upenn.edu/publications/generative-ai-without-guardrails-can-harm-learning-evidence-from-high-school-mathematics).
 
 ## The note
 
@@ -31,6 +50,7 @@ The note contains:
 
 - Overview
 - One section per area covered
+- In my words (only your text; the model never writes or rewrites it)
 - Open questions
 - Sources (URL, title, date read)
 
