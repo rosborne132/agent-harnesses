@@ -15,6 +15,38 @@ pnpm --filter @agent-harnesses/hello-world start "Use the add tool to compute 17
 
 State lives in `$AGENT_STATE_DIR` (default `./.agent-state`, gitignored).
 
+## Use from Claude Code (MCP)
+
+`src/mcp.ts` is a stdio MCP server wrapping the same harness.
+
+**In this repo:** `.mcp.json` at the repo root registers it as `hello-world`. Start `claude` from the repo root and approve the
+project server when asked (Claude Code never runs a project-scoped server unapproved; check with `claude mcp list`).
+The path in `.mcp.json` is relative, so Claude Code must be started from the repo root. State goes to `./.agent-state/`.
+
+**From any other repo:** register it user-wide with an absolute path:
+
+```bash
+claude mcp add hello-world \
+  -e AGENT_STATE_DIR=$HOME/.agent-harnesses/hello-world \
+  -- node /ABSOLUTE/PATH/TO/agent-harnesses/apps/hello-world/src/mcp.ts
+```
+
+| Tool                | What                                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `hello_health`      | Is LM Studio up, is the model loaded, does the loaded context match `LMSTUDIO_CONTEXT_LENGTH`?                |
+| `hello_submit_task` | Start a task (`prompt`, optional `taskId`). Returns `submissionId` at once. Refuses if the model isn't loaded |
+| `hello_get_status`  | `queued`, `placed` (running), `done` + answer, `unanswered` + reason, `not_found`. `waitMs` up to 25000       |
+| `hello_abort_task`  | Cancel a queued task or stop a running one                                                                    |
+
+Notes:
+
+- **Poll, don't block.** Submit returns immediately; call `hello_get_status` with `waitMs` until it settles.
+- **One conversation per task id.** The same `taskId` returns the stored result without asking the model again.
+- **Separate state file.** The MCP server uses `hello-world-mcp.sqlite`, not the CLI's `hello-world.sqlite`: only one process may write a storage.
+- **Context mismatch.** LM Studio can auto-load the model at its default context (14244). Submit still works but returns a `warnings` entry; the fix command is in `hello_health`.
+- **stdout is the protocol.** The server logs to stderr only.
+- Live check against LM Studio: `pnpm --filter @agent-harnesses/hello-world mcp:smoke`.
+
 ## Durability demo
 
 Kill a run, then rerun with the same `REQUEST_ID`; the submission is found again and finishes. Set the variable

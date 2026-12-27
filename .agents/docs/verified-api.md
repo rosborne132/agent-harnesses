@@ -65,3 +65,19 @@ import { num, obj, str } from "@earendil-works/pi-schema";
 - With the 9B model loaded on 16 GB, memory gets tight: `tsc` and Vitest can stall or time out. Unload the model
   (`lms unload --all`) when running `pnpm validate`, and load it only for real runs.
 - Faux provider: `fauxProvider()`, `faux.setResponses([...])`, `faux.getModel()` (has `.provider`, `.id`), `faux.state.callCount`.
+
+## Added while building the MCP server
+
+- IDs are numbers: `ConversationId` and `SubmissionId` are branded `number`s. Send them as strings on the wire and
+  `Number()` them back (reject non-integers).
+- `harness.submission(id)` and `harness.conversation(id)` re-acquire handles; `submission.status(context)` returns the
+  record, which carries `conversationId`, so a submission id alone is enough to find its conversation.
+- `requestId` is scoped to the conversation, not global. For one conversation per task, map taskId to conversationId yourself.
+- Session-scoped doc: `defineDoc({ kind, version, scope: "session", initial, checkpointWhen })` (no `history`/`fork`);
+  read/write in a commit with `await tx.doc(Token)`.
+- Create a conversation in a commit: `const c = await tx.createConversation({ ownership: { kind: "ownerless" } })`, then
+  `await configure(tx, c.id, { model, maxTurns })` (`configure` is exported from pi-durable). `createConversation` has no `agent` option in `tx`.
+- `submission.abort(context)` returns `"aborted" | "already_placed" | "settled"`; for `already_placed` call `conversation.abort(context)`.
+- LM Studio: `GET /api/v0/models` reports `state: "loaded"` and `loaded_context_length`; `/v1/models` lists everything downloaded.
+- MCP SDK 1.32.3: `McpServer.registerTool(name, { description, inputSchema: { zodShape }, annotations }, handler)`;
+  test with `InMemoryTransport.createLinkedPair()` + `Client`; real stdio with `StdioClientTransport`.

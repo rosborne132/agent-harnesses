@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "hello-world": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["apps/hello-world/src/mcp.ts"],
+      "env": {}
+    }
+  }
+}
