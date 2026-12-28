@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/chord/context";
+import { createCanvas } from "@napi-rs/canvas";
 import {
   createModels,
   fauxAssistantMessage,
@@ -20,6 +21,7 @@ const PAGE = { url: "https://a.test", title: "A page", text: "A harness runs the
 /** Answers by which prompt it was given, so tests do not depend on call order. */
 function reply(transcript: TranscriptContext) {
   const sent = JSON.stringify(transcript.messages);
+  if (sent.includes("You transcribe")) return fauxAssistantMessage("A loop diagram.");
   if (sent.includes("You take notes")) return fauxAssistantMessage("- runs the loop");
   if (sent.includes("Suggest what")) return fauxAssistantMessage("1. **Tools**\n2. Memory");
   if (sent.includes("explains something back")) return fauxAssistantMessage("Good, but: tools?");
@@ -140,6 +142,15 @@ describe("runChat", () => {
     expect(run.output).toContain("Error: ENOENT");
     expect(run.queries).toEqual(["What is Agent harness?"]);
     expect(await run.session.markdown()).toContain("- [my notes.md](file://");
+  });
+
+  it("adds an image through the model's vision", async () => {
+    writeFileSync(join(dir, "loop.png"), createCanvas(10, 10).toBuffer("image/png"));
+
+    const run = await chat(["", "/add loop.png", "/quit"]);
+
+    expect(run.output).toContain("Looking at the image");
+    expect(run.output).toContain("Added loop.png.");
   });
 
   it("reports a step with no usable sources and saves nothing", async () => {

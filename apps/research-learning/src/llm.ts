@@ -1,4 +1,4 @@
-import type { Api, Model, Models, ThinkingLevel } from "@earendil-works/pi-ai";
+import type { Api, Model, Models, ThinkingLevel, UserMessage } from "@earendil-works/pi-ai";
 
 export interface Llm {
   models: Models;
@@ -11,7 +11,7 @@ export interface Llm {
 export async function complete(
   { models, model, reasoning }: Llm,
   systemPrompt: string,
-  content: string,
+  content: UserMessage["content"],
   signal?: AbortSignal,
 ): Promise<string> {
   const answer = await models.completeSimple(

@@ -11,6 +11,7 @@
     "@earendil-works/chord": "catalog:",
     "@earendil-works/pi-ai": "catalog:",
     "@earendil-works/pi-durable": "catalog:",
+    "@napi-rs/canvas": "1.2.1",
     "unpdf": "3.1.0"
   }
 }

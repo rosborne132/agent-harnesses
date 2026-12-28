@@ -66,7 +66,7 @@ const model: Model<"openai-completions"> = {
   provider: "lmstudio",
   baseUrl: "http://localhost:1234/v1",
   reasoning: false, // see "Thinking"
-  input: ["text"],
+  input: ["text", "image"], // LM Studio lists it as `vlm`; pi-ai drops images unless "image" is listed
   cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
   contextWindow: 32768, // must match the --context-length the model was loaded with (`lms ps`), not the model's max
   maxTokens: 4096,

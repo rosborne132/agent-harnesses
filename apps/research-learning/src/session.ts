@@ -17,6 +17,7 @@ import {
 import type { SearchClient } from "./search.ts";
 import { type SourceNote, summarizePages } from "./summarize.ts";
 import { MAX_FILE_PARTS, type OpenedTopic, type TopicStore } from "./topics.ts";
+import { transcribe } from "./vision.ts";
 
 export interface SourceRef {
   url: string;
@@ -120,7 +121,14 @@ export class Session {
   /** Takes notes on one of the learner's own files, so questions can be answered from it. */
   async addFile(path: string, signal?: AbortSignal): Promise<void> {
     const { title, conversationId } = this.#opened();
-    const document = await readDocument(path);
+    const { models, model } = this.#deps;
+    const document = await readDocument(path, {
+      // Pictures are only ever shown to the local model.
+      transcribe: (jpeg) => transcribe({ models, model }, jpeg, signal),
+      onStatus: (text) => this.#status(text),
+      signal,
+    });
+    for (const warning of document.warnings) this.#status(warning);
     const parts = document.parts.slice(0, MAX_FILE_PARTS);
     if (parts.length < document.parts.length) {
       this.#status(
@@ -128,7 +136,6 @@ export class Session {
       );
     }
     this.#status(`Reading ${document.name} (${parts.length} parts)...`);
-    const { models, model } = this.#deps;
     const { notes, skipped } = await summarizePages(parts, { models, model, topic: title, signal });
     if (notes.length === 0) {
       const reasons = [...new Set(skipped.map((entry) => entry.reason))].join("; ");

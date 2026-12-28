@@ -14,7 +14,7 @@ export interface ChatIo {
 
 const HELP = `Type a number to pick an area, or type your own question.
   e            explain the last answer back
-  /add PATH    learn from your own .pdf, .txt or .md file
+  /add PATH    learn from your own PDF, text file or image
   /mine TEXT   write the "In my words" part of the note
   /note        show the note
   /export      write the note to a .md file
