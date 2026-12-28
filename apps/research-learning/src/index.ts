@@ -76,6 +76,8 @@ try {
     io,
     renderer,
     exportDir: join(process.cwd(), "exports"),
+    // pnpm runs the app in its own directory; INIT_CWD is where the learner typed the command.
+    baseDir: process.env.INIT_CWD,
     topic: process.argv.slice(2).join(" ").trim(),
   });
 } finally {

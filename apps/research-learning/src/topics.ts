@@ -53,6 +53,20 @@ const ReviewedDoc = defineDoc<{ sources: SourceNote[] }>({
   checkpointWhen: (_value, _ops, info) => info.deltasSinceBase >= 20,
 });
 
+/** The same limit for the learner's own files, kept apart so web pages never push them out. */
+export const MAX_FILE_PARTS = 20;
+
+/** Notes on the parts of the learner's files. */
+const FileDoc = defineDoc<{ sources: SourceNote[] }>({
+  kind: "research.file-sources",
+  version: 1,
+  scope: "conversation",
+  history: "latest",
+  fork: "current",
+  initial: () => ({ sources: [] }),
+  checkpointWhen: (_value, _ops, info) => info.deltasSinceBase >= 20,
+});
+
 export interface OpenedTopic {
   slug: string;
   title: string;
@@ -111,10 +125,35 @@ export class TopicStore {
     await this.#edit(conversationId, (note) => addSources(note, sources));
   }
 
-  /** Notes on the pages read for this topic, oldest first. */
+  /** Notes on everything read for this topic: the learner's files first, then web pages. */
   async reviewed(conversationId: ConversationId): Promise<readonly SourceNote[]> {
-    const doc = await this.#harness.snapshot(ReviewedDoc, conversationId, context);
-    return doc?.sources ?? [];
+    const files = await this.#harness.snapshot(FileDoc, conversationId, context);
+    const pages = await this.#harness.snapshot(ReviewedDoc, conversationId, context);
+    return [...(files?.sources ?? []), ...(pages?.sources ?? [])];
+  }
+
+  /**
+   * Stores one file's notes in place of any from an earlier read of it. Past the limit the oldest are dropped;
+   * returns the titles of those.
+   */
+  async addFile(
+    conversationId: ConversationId,
+    fileUrl: string,
+    sources: SourceNote[],
+  ): Promise<string[]> {
+    await this.read(conversationId);
+    return this.#harness.commit(async (tx) => {
+      const doc = await tx.doc(FileDoc, conversationId);
+      for (let index = doc.sources.length - 1; index >= 0; index--) {
+        if (doc.sources[index]?.url.startsWith(`${fileUrl}#`)) doc.sources.splice(index, 1);
+      }
+      for (const { url, title, notes } of sources) doc.sources.push({ url, title, notes });
+      const excess = doc.sources.length - MAX_FILE_PARTS;
+      if (excess <= 0) return [];
+      const dropped = doc.sources.slice(0, excess).map((source) => source.title);
+      doc.sources.splice(0, excess);
+      return dropped;
+    }, context);
   }
 
   /** A page read again replaces its old note; past the limit the oldest notes are dropped. */

@@ -1,6 +1,6 @@
 # research-learning
 
-Terminal chat that helps you learn a topic: it searches the web, explains with sources, and keeps one note per topic.
+Terminal chat that helps you learn a topic: it searches the web and reads your files, explains with sources, and keeps one note per topic.
 Design, scope and progress: [SPEC.md](SPEC.md).
 
 ## Run
@@ -19,7 +19,8 @@ The Google agent project is managed in [Google AI Studio](https://aistudio.googl
 pnpm --filter @agent-harnesses/research-learning start "agent harness"
 ```
 
-Pick a numbered area or type a question. `e` explains the last answer back, `/mine TEXT` writes your own section,
+Pick a numbered area or type a question. `/add PATH` learns from your own `.pdf`, `.txt` or `.md` file (with the
+Gemini writer, notes on it are sent to Google). `e` explains the last answer back, `/mine TEXT` writes your own section,
 `/note` shows the note, `/export` writes it to `exports/`, `/quit` leaves. Ctrl-C stops a running step.
 
 Notes are stored in `.agent-state/research-learning.sqlite` (or `AGENT_STATE_DIR`), which git ignores.
@@ -36,6 +37,7 @@ they cover it, and costs another search only when they do not.
 | `summarize.ts` | Turns each fetched page into short notes                    |
 | `topics.ts`    | One conversation and note document per topic                |
 | `exa.ts`       | Web search behind the `SearchClient` interface              |
+| `files.ts`     | Reads your own files in parts                               |
 | `note.ts`      | The note's shape, allowed changes and Markdown form         |
 | `prompts.ts`   | Writing prompts, citation links, area parsing               |
 | `reasoner.ts`  | The optional hosted writer                                  |

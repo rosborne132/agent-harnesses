@@ -1,6 +1,7 @@
 /** Terminal front end: renders session events and turns typed lines into session calls. */
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { resolvePath } from "./files.ts";
 import type { Session, SessionEvent } from "./session.ts";
 
 export interface ChatIo {
@@ -13,6 +14,7 @@ export interface ChatIo {
 
 const HELP = `Type a number to pick an area, or type your own question.
   e            explain the last answer back
+  /add PATH    learn from your own .pdf, .txt or .md file
   /mine TEXT   write the "In my words" part of the note
   /note        show the note
   /export      write the note to a .md file
@@ -71,6 +73,8 @@ export interface ChatOptions {
   io: ChatIo;
   renderer: ReturnType<typeof createRenderer>;
   exportDir: string;
+  /** Where relative `/add` paths start; the current directory by default. */
+  baseDir?: string;
   topic?: string;
 }
 
@@ -117,6 +121,10 @@ async function handle(options: ChatOptions, line: string, signal?: AbortSignal):
   const argument = rest.join(" ").trim();
   if (command === "/help") return io.print(HELP);
   if (command === "/note") return io.print(printable(await session.markdown()));
+  if (command === "/add") {
+    if (!argument) return io.print("Usage: /add path/to/file.pdf");
+    return session.addFile(resolvePath(argument, options.baseDir ?? process.cwd()), signal);
+  }
   if (command === "/mine") {
     if (!argument) return io.print("Usage: /mine your own explanation");
     return session.setInMyWords(argument);

@@ -12,7 +12,7 @@ import {
 } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { describe, expect, it } from "vitest";
-import { MAX_REVIEWED, TopicStore } from "./topics.ts";
+import { MAX_FILE_PARTS, MAX_REVIEWED, TopicStore } from "./topics.ts";
 
 const model = { provider: "faux", modelId: "faux" };
 
@@ -119,6 +119,27 @@ describe("TopicStore reviewed sources", () => {
     expect(reviewed).toHaveLength(MAX_REVIEWED);
     expect(reviewed.map((entry) => entry.url)).not.toContain("https://1.test");
     expect(reviewed.at(-2)).toEqual(source(0, "new"));
+    await harness.close(context);
+  });
+});
+
+describe("TopicStore file sources", () => {
+  it("replaces a file read again and reports what it drops", async () => {
+    const { harness, store } = await openStore();
+    const { conversationId } = await store.open("x");
+    const part = (file: string, id: number) => ({
+      url: `file:///${file}#part=${id}`,
+      title: `${file} ${id}`,
+      notes: "n",
+    });
+
+    await store.addFile(conversationId, "file:///a", [part("a", 1), part("a", 2)]);
+    await store.addFile(conversationId, "file:///a", [part("a", 1)]);
+    expect(await store.reviewed(conversationId)).toEqual([part("a", 1)]);
+
+    const big = Array.from({ length: MAX_FILE_PARTS }, (_, id) => part("b", id));
+    expect(await store.addFile(conversationId, "file:///b", big)).toEqual(["a 1"]);
+    expect(await store.reviewed(conversationId)).toHaveLength(MAX_FILE_PARTS);
     await harness.close(context);
   });
 });

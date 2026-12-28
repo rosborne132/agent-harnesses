@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/chord/context";
@@ -68,6 +68,7 @@ async function chat(lines: string[], pages = [PAGE]) {
     session,
     renderer,
     exportDir: dir,
+    baseDir: dir,
     topic: "Agent harness",
     io: {
       print: (text) => output.push(text),
@@ -127,6 +128,18 @@ describe("runChat", () => {
 
     expect(run.queries).toEqual([]);
     expect(await run.session.markdown()).toContain("## Tools\n\n");
+  });
+
+  it("adds your file and answers from it without searching", async () => {
+    writeFileSync(join(dir, "my notes.md"), "Tools are functions.");
+
+    const run = await chat(["", "/add my\\ notes.md", "/add", "/add gone.md", "1", "/quit"]);
+
+    expect(run.output).toContain("Added my notes.md.");
+    expect(run.output).toContain("Usage: /add");
+    expect(run.output).toContain("Error: ENOENT");
+    expect(run.queries).toEqual(["What is Agent harness?"]);
+    expect(await run.session.markdown()).toContain("- [my notes.md](file://");
   });
 
   it("reports a step with no usable sources and saves nothing", async () => {

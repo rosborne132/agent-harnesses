@@ -1,4 +1,5 @@
 /** The learning loop for one topic. Knows nothing about the UI: it only emits events. */
+import { readDocument } from "./files.ts";
 import { complete, type Llm } from "./llm.ts";
 import { type Note, renderNote } from "./note.ts";
 import {
@@ -15,7 +16,7 @@ import {
 } from "./prompts.ts";
 import type { SearchClient } from "./search.ts";
 import { type SourceNote, summarizePages } from "./summarize.ts";
-import type { OpenedTopic, TopicStore } from "./topics.ts";
+import { MAX_FILE_PARTS, type OpenedTopic, type TopicStore } from "./topics.ts";
 
 export interface SourceRef {
   url: string;
@@ -55,7 +56,9 @@ export class Session {
   async open(name: string): Promise<{ title: string; hasOverview: boolean }> {
     this.#topic = await this.#deps.store.open(name);
     const note = await this.#note();
-    this.#lastAnswer = note.sections.at(-1)?.body ?? note.overview;
+    const last = note.sections.at(-1)?.body ?? note.overview;
+    // Link targets stay here: a file's URL holds its path, and this text goes to the writer.
+    this.#lastAnswer = last.replaceAll(/\[(\[\d+\])\]\([^)]*\)/g, "$1");
     return { title: this.#topic.title, hasOverview: note.overview !== "" };
   }
 
@@ -112,6 +115,32 @@ export class Session {
     });
     this.#answered(question, text, sources);
     await this.suggest(signal);
+  }
+
+  /** Takes notes on one of the learner's own files, so questions can be answered from it. */
+  async addFile(path: string, signal?: AbortSignal): Promise<void> {
+    const { title, conversationId } = this.#opened();
+    const document = await readDocument(path);
+    const parts = document.parts.slice(0, MAX_FILE_PARTS);
+    if (parts.length < document.parts.length) {
+      this.#status(
+        `${document.name} is long: reading the first ${parts.length} of ${document.parts.length} parts.`,
+      );
+    }
+    this.#status(`Reading ${document.name} (${parts.length} parts)...`);
+    const { models, model } = this.#deps;
+    const { notes, skipped } = await summarizePages(parts, { models, model, topic: title, signal });
+    if (notes.length === 0) {
+      const reasons = [...new Set(skipped.map((entry) => entry.reason))].join("; ");
+      throw new Error(`Nothing about "${title}" was noted in ${document.name}. ${reasons}`);
+    }
+    if (skipped.length > 0) this.#status(`Skipped ${skipped.length} parts.`);
+    const dropped = await this.#deps.store.addFile(conversationId, document.url, notes);
+    if (dropped.length > 0) this.#status(`Made room by dropping notes on: ${dropped.join(", ")}`);
+    await this.#recordSources(notes);
+    const sent = this.#deps.writer ? " Its notes are sent to the hosted writer." : "";
+    this.#status(`Added ${document.name}. Ask a question about it.${sent}`);
+    this.#deps.emit({ type: "noteUpdated" });
   }
 
   /** Offers areas to go into next, and keeps them as the note's open questions. */
@@ -193,7 +222,7 @@ export class Session {
     return complete(this.#writer, system, `${request}\n\n${sourcesBlock(sources)}`, signal);
   }
 
-  /** Only for pages just fetched, so the note's "read" dates stay true. */
+  /** Only for sources just read, so the note's "read" dates stay true. */
   async #recordSources(sources: SourceNote[]): Promise<void> {
     const readDate = this.#deps.today?.() ?? localDate();
     await this.#deps.store.recordSources(

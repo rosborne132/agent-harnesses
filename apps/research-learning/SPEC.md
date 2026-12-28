@@ -1,6 +1,7 @@
 # research-learning: v1 spec
 
-Status (2026-12-27): v1 built, not yet judged on real topics. See [Progress](#progress).
+Status (2026-12-27): v1 built, not yet judged on real topics. v2 started: your own text and
+PDF files. See [Progress](#progress).
 
 ## Progress
 
@@ -16,6 +17,9 @@ Status (2026-12-27): v1 built, not yet judged on real topics. See [Progress](#pr
 | Optional hosted writer (Gemini 4 Hydrogen)          | `reasoner.ts`                           |
 | Local model setup shared with hello-world           | `packages/core`                         |
 
+| Follow-ups answered from sources already read | `session.ts`, `topics.ts` |
+| v2: `/add` for your own `.pdf`, `.txt`, `.md` files | `files.ts`, `session.ts` |
+
 All five learning supports are in. The short quiz in step 5 is not built.
 
 ### Checked with real services (2026-12-26, all local models)
@@ -29,6 +33,7 @@ All five learning supports are in. The short quiz in step 5 is not built.
 - The Gemini writer against Google's API: key, model access and free-tier limits.
 - Updating a note with a new dig on a return visit (covered by tests only).
 - Ctrl-C stopping a running step.
+- Source reuse and `/add` with real models (covered by tests only).
 - Whether citations support the claims they are attached to. One answer named a `hatch` package for Microsoft's
   framework that looks wrong and was not verified.
 
@@ -40,9 +45,10 @@ All five learning supports are in. The short quiz in step 5 is not built.
 
 ### Next
 
-1. Run 2-3 real topics with the Gemini writer and compare with the local notes.
+1. Run 2-3 real topics with the Gemini writer and compare with the local notes, including one with your own files.
 2. Fix what gets in the way.
-3. Start v2 (your own PDFs and files).
+3. Look into speeding up the reading: web pages and file parts are summarized one at a time.
+4. Finish v2: images and scanned PDFs.
 
 ## Purpose
 
@@ -120,6 +126,17 @@ The note contains:
 - **One model at a time** on a 16 GB machine, so assume source reading is sequential.
 - **Web content is untrusted.** Text from pages is data, never instructions. The model gets no file tools: it can only
   change the topic note. `/export` is run by you, not the model.
+
+## v2: your own files
+
+- `/add PATH` takes one `.pdf`, `.txt` or `.md` file (up to 20 MB) into the open topic. You run it; the model gets no
+  file access.
+- The file is read in parts of up to 12,000 characters. The local model notes each part; only the notes are stored.
+- Up to 20 file parts are kept per topic, apart from the 20 web pages. The oldest are dropped first.
+- Questions are answered from file and web notes first, then by web search. PDF citations name the pages.
+- PDF text comes from [unpdf](https://github.com/unjs/unpdf).
+- With the Gemini writer, notes on your files are sent to Google.
+- Not yet built: images and scanned PDFs.
 
 ## Out of scope for v1
 
