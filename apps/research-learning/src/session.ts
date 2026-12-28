@@ -26,7 +26,9 @@ export type SessionEvent =
   | { type: "feedback"; text: string }
   | { type: "noteUpdated"; worthReading?: SourceRef };
 
+/** `models` and `model` read the pages; `writer`, when given, does everything else. */
 export interface SessionDeps extends Llm {
+  writer?: Llm;
   search: SearchClient;
   store: TopicStore;
   emit(event: SessionEvent): void;
@@ -104,7 +106,7 @@ export class Session {
     const note = await this.#note();
     const covered = note.sections.map((section) => section.title).join("; ");
     const reply = await complete(
-      this.#deps,
+      this.#writer,
       AREAS_PROMPT,
       `Topic: ${note.topic}\nAlready covered: ${covered || "(nothing)"}\nLatest: ${this.#lastAnswer.slice(0, 1500)}`,
       signal,
@@ -116,7 +118,7 @@ export class Session {
 
   async explainBack(explanation: string, signal?: AbortSignal): Promise<void> {
     const text = await complete(
-      this.#deps,
+      this.#writer,
       FEEDBACK_PROMPT,
       `Reference:\n${this.#lastAnswer}\n\nLearner's explanation:\n${explanation}`,
       signal,
@@ -127,6 +129,10 @@ export class Session {
   #opened(): OpenedTopic {
     if (!this.#topic) throw new Error("No topic is open.");
     return this.#topic;
+  }
+
+  get #writer(): Llm {
+    return this.#deps.writer ?? this.#deps;
   }
 
   #note(): Promise<Readonly<Note>> {
@@ -153,7 +159,7 @@ export class Session {
 
   async #write(system: string, request: string, sources: SourceNote[], signal?: AbortSignal) {
     this.#status("Writing...");
-    return complete(this.#deps, system, `${request}\n\n${sourcesBlock(sources)}`, signal);
+    return complete(this.#writer, system, `${request}\n\n${sourcesBlock(sources)}`, signal);
   }
 
   async #save(sources: SourceNote[], update: Parameters<TopicStore["update"]>[1]): Promise<void> {

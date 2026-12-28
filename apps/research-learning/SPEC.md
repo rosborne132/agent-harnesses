@@ -1,6 +1,48 @@
 # research-learning: v1 spec
 
-Status: v1 built, not yet judged on real topics.
+Status (2026-12-27): v1 built, not yet judged on real topics. See [Progress](#progress).
+
+## Progress
+
+### Built
+
+| Area                                                | Where                                   |
+| --------------------------------------------------- | --------------------------------------- |
+| Exa search and page reading, with a fake for tests  | `search.ts`, `exa.ts`, `fake-search.ts` |
+| Per-page summaries by the local model               | `summarize.ts`                          |
+| One conversation and note per topic, in SQLite      | `topics.ts`, `note.ts`                  |
+| Session flow: overview, areas, dig, explain back    | `session.ts`, `prompts.ts`              |
+| Terminal chat: `/note`, `/mine`, `/export`, `/quit` | `chat.ts`, `index.ts`                   |
+| Optional hosted writer (Gemini 4 Hydrogen)          | `reasoner.ts`                           |
+| Local model setup shared with hello-world           | `packages/core`                         |
+
+All five learning supports are in. The short quiz in step 5 is not built.
+
+### Checked with real services (2026-12-26, all local models)
+
+- A new topic ran end to end on "agent harness": overview with cited sources, one deep dive, explain back, export.
+- A return visit asked for recall, showed the note and offered new areas.
+- That run took about 4 minutes for the overview, one dig and the feedback.
+
+### Not yet checked
+
+- The Gemini writer against Google's API: key, model access and free-tier limits.
+- Updating a note with a new dig on a return visit (covered by tests only).
+- Ctrl-C stopping a running step.
+- Whether citations support the claims they are attached to. One answer named a `hatch` package for Microsoft's
+  framework that looks wrong and was not verified.
+
+### Known weak spots
+
+- Slow: pages are summarized one at a time.
+- The local model overruns the word limits.
+- A killed process loses the step in progress, and no transcript is kept (see `.agents/docs/decisions.md`).
+
+### Next
+
+1. Run 2-3 real topics with the Gemini writer and compare with the local notes.
+2. Fix what gets in the way.
+3. Start v2 (your own PDFs and files).
 
 ## Purpose
 
@@ -56,15 +98,15 @@ The note contains:
 
 ## Decisions for v1
 
-- **Models:** local only, `qwen/qwen3.5-9b` in LM Studio (see `.agents/docs/local-models.md`). The model is set by
-  config so a hosted one can be swapped in later.
+- **Models:** `qwen/qwen3.5-9b` in LM Studio reads pages (see `.agents/docs/local-models.md`). Writing and feedback
+  use `gemini-4-hydrogen` when `GEMINI_API_KEY` is set, and the local model otherwise (changed 2026-12-27).
 - **Search:** Exa API (search and contents), called directly, behind a small interface. `EXA_API_KEY` comes from the
   environment; keys and usage are in the [dashboard](https://dashboard.exa.ai/home). Free tier is $10 of credit a
   month ([pricing](https://exa.ai/blog/exa-api-pricing), checked 2026-12-26).
 - **Not used for now:** [pi-web-access](https://github.com/nicobailon/pi-web-access). It targets the pi coding agent
   and has no library API. Revisit in v2 for PDFs.
 - **UI:** terminal chat.
-- **Core is UI-independent.** It emits events (overview, options, answer, note updated). The terminal, and later the
+- **Core is UI-independent.** It emits events (status, answer, options, feedback, note updated). The terminal, and later the
   web page and MCP app, only render them.
 - **Tests:** pi-ai faux provider and a fake search client. No network or real model calls.
 
@@ -94,4 +136,5 @@ Images and scanned PDFs need vision input. Not yet verified for the local setup.
 
 ## Model quality
 
-The local model is accepted for v1. Note where overviews or explanations fall short, to revisit later.
+The local model was accepted for v1, and a hosted writer was added as an option. Note where overviews or explanations
+fall short, to revisit later.

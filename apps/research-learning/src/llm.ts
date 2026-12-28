@@ -1,13 +1,15 @@
-import type { Api, Model, Models } from "@earendil-works/pi-ai";
+import type { Api, Model, Models, ThinkingLevel } from "@earendil-works/pi-ai";
 
 export interface Llm {
   models: Models;
   model: Model<Api>;
+  /** How hard to think; left out, providers turn thinking off or down. */
+  reasoning?: ThinkingLevel;
 }
 
 /** One request, one text answer. Throws when the model fails or says nothing. */
 export async function complete(
-  { models, model }: Llm,
+  { models, model, reasoning }: Llm,
   systemPrompt: string,
   content: string,
   signal?: AbortSignal,
@@ -15,7 +17,7 @@ export async function complete(
   const answer = await models.completeSimple(
     model,
     { systemPrompt, messages: [{ role: "user", content, timestamp: Date.now() }] },
-    { signal },
+    { signal, reasoning },
   );
   if (answer.stopReason === "error" || answer.stopReason === "aborted") {
     throw new Error(answer.errorMessage ?? `model request ${answer.stopReason}`);

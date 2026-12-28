@@ -8,9 +8,9 @@ Each harness is its own app with its own storage, tools, and entry point. Shared
 ```
 apps/
   hello-world/         basic workflow, for learning how pi-durable works
-  research-learning/   back-and-forth research/learning agent with notes as output
-packages/              shared extensions and kits (empty until duplication shows up)
-  core/                harness bootstrap: models, storage, onReport, usage
+  research-learning/   terminal chat for learning a topic, one note per topic (v1, see its SPEC.md)
+packages/              shared code, added when two apps need it (only core/ has any so far)
+  core/                local model setup: LM Studio provider, config, health check
   ext-approvals/       beforeTool approval gate + signal wiring
   ext-project-ctx/     system-prompt section loading project conventions
   ext-artifacts/       write markdown / slides / images to an output dir

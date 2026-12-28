@@ -1,12 +1,17 @@
 # research-learning
 
 Terminal chat that helps you learn a topic: it searches the web, explains with sources, and keeps one note per topic.
-Design and scope: [SPEC.md](SPEC.md).
+Design, scope and progress: [SPEC.md](SPEC.md).
 
 ## Run
 
 Needs LM Studio with `qwen/qwen3.5-9b` loaded (see `.agents/docs/local-models.md`) and `EXA_API_KEY` in the root
 `.env`.
+
+With `GEMINI_API_KEY` set, `REASONING_MODEL` (default `gemini-4-hydrogen`) writes the overview, explanations, area
+suggestions and explain-back feedback; the local model still reads pages. Your topic, what you say you know or
+explain back, and the page notes are sent to Google. On the free tier Google uses them to improve its products.
+Without a key everything is local.
 
 ```bash
 pnpm --filter @agent-harnesses/research-learning start "agent harness"
@@ -28,3 +33,9 @@ A new topic costs one Exa search for the overview and one for each area or quest
 | `summarize.ts` | Turns each fetched page into short notes                    |
 | `topics.ts`    | One conversation and note document per topic                |
 | `exa.ts`       | Web search behind the `SearchClient` interface              |
+| `note.ts`      | The note's shape, allowed changes and Markdown form         |
+| `prompts.ts`   | Writing prompts, citation links, area parsing               |
+| `reasoner.ts`  | The optional hosted writer                                  |
+| `index.ts`     | Wires models, search and storage to the chat                |
+
+Tests use a faux model and a fake search, so they need no network or LM Studio.
