@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import type { LmStudioHealth } from "./lmstudio.ts";
+import type { LmStudioHealth } from "@agent-harnesses/core";
 import type { TaskService } from "./tasks.ts";
 
 export const MAX_WAIT_MS = 25_000;

@@ -1,7 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it, vi } from "vitest";
-import type { LmStudioHealth } from "./lmstudio.ts";
+import type { LmStudioHealth } from "@agent-harnesses/core";
 import { createMcpServer } from "./mcp-server.ts";
 
 const healthy: LmStudioHealth = {

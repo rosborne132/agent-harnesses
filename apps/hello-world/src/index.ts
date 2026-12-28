@@ -4,7 +4,7 @@ import { BACKGROUND_CONTEXT as context } from "@earendil-works/chord/context";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { parseArgs, reusedWarning, wasReused } from "./cli.ts";
 import { answerText, openHarness } from "./harness.ts";
-import { configFromEnv, createLocalModels, PROVIDER_ID } from "./model.ts";
+import { configFromEnv, createLocalModels, PROVIDER_ID } from "@agent-harnesses/core";
 
 const { prompt, requestId, explicitRequestId } = parseArgs(process.argv.slice(2));
 if (!prompt) {

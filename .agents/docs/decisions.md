@@ -57,3 +57,13 @@ stdout is the protocol channel: log to stderr only. Wrapper will live in `packag
 
 Harnesses are developed against `qwen/qwen3.5-9b` served by LM Studio. Ollama is not used. Unit tests still use
 the faux provider. Details and setup: `.agents/docs/local-models.md`.
+
+## research-learning orchestrates model calls in code
+
+The session flow calls the model directly (`completeSimple`) for summaries and explanations, and uses pi-durable for
+storage (one conversation and note document per topic). A small local model is more predictable with fixed steps than
+with tools. The cost: a killed process loses the step in progress, and no transcript is kept.
+
+## `packages/core` holds the local model setup
+
+Both apps need the LM Studio provider and health check, so they moved there.

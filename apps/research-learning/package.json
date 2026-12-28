@@ -3,7 +3,11 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=../../.env src/index.ts"
+  },
   "dependencies": {
+    "@agent-harnesses/core": "workspace:*",
     "@earendil-works/chord": "catalog:",
     "@earendil-works/pi-ai": "catalog:",
     "@earendil-works/pi-durable": "catalog:"

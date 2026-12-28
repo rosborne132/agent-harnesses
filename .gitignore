@@ -6,3 +6,6 @@ dist
 *.sqlite-wal
 *.sqlite-shm
 .DS_Store
+
+# Notes exported from research-learning
+exports/

@@ -1,0 +1,12 @@
+{
+  "name": "@agent-harnesses/core",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@earendil-works/pi-ai": "catalog:"
+  }
+}

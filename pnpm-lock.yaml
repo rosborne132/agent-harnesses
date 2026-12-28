@@ -224,6 +224,9 @@ importers:
 
   apps/hello-world:
     dependencies:
+      '@agent-harnesses/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@earendil-works/chord':
         specifier: 'catalog:'
         version: 1.12.0(ws@8.23.4)
@@ -245,6 +248,9 @@ importers:
 
   apps/research-learning:
     dependencies:
+      '@agent-harnesses/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@earendil-works/chord':
         specifier: 'catalog:'
         version: 1.12.0(ws@8.23.4)
@@ -252,6 +258,12 @@ importers:
         specifier: 'catalog:'
         version: 1.12.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.4)(zod@4.6.7)
       '@earendil-works/pi-durable':
+        specifier: 'catalog:'
+        version: 1.12.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.4)(zod@4.6.7)
+
+  packages/core:
+    dependencies:
+      '@earendil-works/pi-ai':
         specifier: 'catalog:'
         version: 1.12.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.4)(zod@4.6.7)
 

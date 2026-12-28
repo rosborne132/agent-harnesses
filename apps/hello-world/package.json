@@ -9,6 +9,7 @@
     "mcp:smoke": "node src/mcp-smoke.ts"
   },
   "dependencies": {
+    "@agent-harnesses/core": "workspace:*",
     "@earendil-works/chord": "catalog:",
     "@earendil-works/pi-ai": "catalog:",
     "@earendil-works/pi-durable": "catalog:",

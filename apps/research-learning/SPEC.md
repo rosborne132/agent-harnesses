@@ -1,6 +1,6 @@
 # research-learning: v1 spec
 
-Status: draft, not built.
+Status: v1 built, not yet judged on real topics.
 
 ## Purpose
 

@@ -4,9 +4,9 @@ import { BACKGROUND_CONTEXT as context } from "@earendil-works/chord/context";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { openHarness } from "./harness.ts";
-import { checkLmStudio } from "./lmstudio.ts";
+import { checkLmStudio } from "@agent-harnesses/core";
 import { createMcpServer } from "./mcp-server.ts";
-import { configFromEnv, createLocalModels, PROVIDER_ID } from "./model.ts";
+import { configFromEnv, createLocalModels, PROVIDER_ID } from "@agent-harnesses/core";
 import { TaskService } from "./tasks.ts";
 
 // stdout is the MCP protocol channel: everything human-readable goes to stderr.

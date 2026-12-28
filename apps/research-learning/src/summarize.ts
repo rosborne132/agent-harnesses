@@ -1,4 +1,4 @@
-import type { Api, Model, Models } from "@earendil-works/pi-ai";
+import { complete, type Llm } from "./llm.ts";
 import type { Page } from "./search.ts";
 
 /** Keeps several sources' notes small enough to share one 32k context. */
@@ -24,9 +24,7 @@ export interface Summaries {
   skipped: { url: string; reason: string }[];
 }
 
-export interface SummarizeOptions {
-  models: Models;
-  model: Model<Api>;
+export interface SummarizeOptions extends Llm {
   topic: string;
   signal?: AbortSignal;
 }
@@ -40,24 +38,9 @@ function prompt(topic: string, page: Page): string {
 /** Notes on one page, or `undefined` when the page is not about the topic. Throws if the model fails. */
 export async function summarizePage(
   page: Page,
-  { models, model, topic, signal }: SummarizeOptions,
+  { topic, signal, ...llm }: SummarizeOptions,
 ): Promise<SourceNote | undefined> {
-  const answer = await models.completeSimple(
-    model,
-    {
-      systemPrompt: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: prompt(topic, page), timestamp: Date.now() }],
-    },
-    { signal },
-  );
-  if (answer.stopReason === "error" || answer.stopReason === "aborted") {
-    throw new Error(answer.errorMessage ?? `model request ${answer.stopReason}`);
-  }
-  const notes = answer.content
-    .flatMap((block) => (block.type === "text" ? [block.text] : []))
-    .join("")
-    .trim();
-  if (!notes) throw new Error(`model returned no text (stop reason: ${answer.stopReason})`);
+  const notes = await complete(llm, SYSTEM_PROMPT, prompt(topic, page), signal);
   if (notes.startsWith(NOT_RELEVANT)) return undefined;
   return {
     url: page.url,

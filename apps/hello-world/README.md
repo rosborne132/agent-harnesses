@@ -70,7 +70,7 @@ Runs share one root conversation, so later prompts still see earlier ones. To re
 
 | File                  | Role                                                                                         |
 | --------------------- | -------------------------------------------------------------------------------------------- |
-| `src/model.ts`        | LM Studio as a pi-ai provider; config from env                                               |
+| `packages/core`       | LM Studio as a pi-ai provider, config from env, health check (shared with research-learning) |
 | `src/extension.ts`    | The `hello` extension: system-prompt section + `greet` and `add` tools                       |
 | `src/harness.ts`      | `openHarness()` (registry, `Harness.open`, root conversation, `resume()`) and `answerText()` |
 | `src/index.ts`        | CLI: submit a prompt, wait, print the answer and token usage                                 |
