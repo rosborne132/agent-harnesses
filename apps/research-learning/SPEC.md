@@ -51,7 +51,23 @@ No test run since v2: it and source reuse are built, covered by automated tests 
 
 1. Run 2-3 real topics with the Gemini writer and compare with the local notes, including one with your own files.
 2. Fix what gets in the way.
-3. Look into speeding up the reading: web pages and file parts are summarized one at a time.
+3. Speed up the reading (see [Reading speed](#reading-speed)).
+
+## Reading speed
+
+Looked into on 2026-12-27, from LM Studio server logs of earlier runs; nothing was re-run.
+Done since: a page already noted is not read again when a later search returns it.
+
+- Five pages took about 100-115 s, one after another: 10-30 s each, apart from a first request of 39 s.
+- About 60% of that is the model reading the page, the rest writing the notes.
+- Summarizing pages at once barely helps (2026-12-27, qwen3.5-9b, 8 sample pages per run, one run each): 26.8 s a
+  page one at a time (26.5 s on a repeat), 26.7 s with two at once, 23.5 s with four. Not built.
+
+| Option                                        | Expected effect      | Cost or risk                      |
+| --------------------------------------------- | -------------------- | --------------------------------- |
+| Cut page text from 12,000 to 6,000 characters | Perhaps 30% faster   | Notes miss later content          |
+| Read 3 pages instead of 5                     | About 40% faster     | Fewer sources                     |
+| Summarize with the hosted model               | Probably much faster | Pages and files leave the machine |
 
 ## Purpose
 

@@ -195,9 +195,20 @@ export class Session {
   async #research(topic: string, query: string, signal?: AbortSignal): Promise<SourceNote[]> {
     this.#status("Searching the web...");
     const pages = await this.#deps.search.search(query, { signal });
-    this.#status(`Reading ${pages.length} pages...`);
+    // A page noted before is not read again: notes are about the topic, not about one question.
+    const stored = await this.#deps.store.reviewed(this.#opened().conversationId);
+    const known = new Map(stored.map((note) => [note.url, note]));
+    const unread = pages.filter((page) => !known.has(page.url));
+    const reused = pages.length - unread.length;
+    this.#status(
+      `Reading ${unread.length} pages...${reused > 0 ? ` (${reused} already noted)` : ""}`,
+    );
     const { models, model } = this.#deps;
-    const { notes, skipped } = await summarizePages(pages, { models, model, topic, signal });
+    const summaries = await summarizePages(unread, { models, model, topic, signal });
+    const { skipped } = summaries;
+    for (const note of summaries.notes) known.set(note.url, note);
+    // Keeps the search ranking.
+    const notes = pages.flatMap((page) => known.get(page.url) ?? []);
     if (skipped.length > 0) this.#status(`Skipped ${skipped.length} pages.`);
     if (notes.length === 0) {
       const reasons = [...new Set(skipped.map((entry) => entry.reason))].join("; ");

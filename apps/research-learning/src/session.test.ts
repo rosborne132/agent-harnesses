@@ -25,6 +25,40 @@ function fauxLlm(provider: string, answer: string) {
   return { models, model: faux.getModel(), seen };
 }
 
+describe("Session searching again", () => {
+  it("reads only the pages it has no notes on", async () => {
+    const reader = fauxLlm("local", "- a note");
+    const writer = fauxLlm("hosted", "NOT_COVERED [1]");
+    const harness = await Harness.open(
+      new MemoryStorage(),
+      { models: createModels(), registry: createRegistry() },
+      context,
+    );
+    const pages = [{ url: "https://a.test", title: "A", text: "t" }];
+    const statuses: string[] = [];
+    const session = new Session({
+      models: reader.models,
+      model: reader.model,
+      writer: { models: writer.models, model: writer.model },
+      search: createFakeSearch(pages),
+      store: new TopicStore(harness, { provider: "local", modelId: "faux" }),
+      emit: (event) => {
+        if (event.type === "status") statuses.push(event.text);
+      },
+    });
+
+    await session.open("x");
+    await session.orient("");
+    pages.push({ url: "https://b.test", title: "B", text: "t" });
+    await session.dig("why?");
+
+    // One read for each page, although the first came back from both searches.
+    expect(reader.seen).toHaveLength(2);
+    expect(statuses).toContain("Reading 1 pages... (1 already noted)");
+    await harness.close(context);
+  });
+});
+
 describe("Session with a separate writer", () => {
   it("reads pages locally and writes with the other model", async () => {
     const reader = fauxLlm("local", "- a note");
