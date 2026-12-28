@@ -15,6 +15,7 @@ import {
   type NoteUpdate,
   topicSlug,
 } from "./note.ts";
+import type { SourceNote } from "./summarize.ts";
 
 type Topic = { title: string; conversationId: number };
 
@@ -35,6 +36,20 @@ const NoteDoc = defineDoc<Note>({
   fork: "current",
   initial: () => emptyNote(""),
   // Notes are rewritten often: store a full copy now and then so loading does not replay a long chain.
+  checkpointWhen: (_value, _ops, info) => info.deltasSinceBase >= 20,
+});
+
+/** Keeps every stored note small enough to be reread in one 32k context. */
+export const MAX_REVIEWED = 20;
+
+/** Notes on pages already read, so a follow-up can be answered without another search. */
+const ReviewedDoc = defineDoc<{ sources: SourceNote[] }>({
+  kind: "research.reviewed-sources",
+  version: 1,
+  scope: "conversation",
+  history: "latest",
+  fork: "current",
+  initial: () => ({ sources: [] }),
   checkpointWhen: (_value, _ops, info) => info.deltasSinceBase >= 20,
 });
 
@@ -94,6 +109,28 @@ export class TopicStore {
   /** Pages that were actually fetched. */
   async recordSources(conversationId: ConversationId, sources: NoteSource[]): Promise<void> {
     await this.#edit(conversationId, (note) => addSources(note, sources));
+  }
+
+  /** Notes on the pages read for this topic, oldest first. */
+  async reviewed(conversationId: ConversationId): Promise<readonly SourceNote[]> {
+    const doc = await this.#harness.snapshot(ReviewedDoc, conversationId, context);
+    return doc?.sources ?? [];
+  }
+
+  /** A page read again replaces its old note; past the limit the oldest notes are dropped. */
+  async remember(conversationId: ConversationId, sources: SourceNote[]): Promise<void> {
+    await this.read(conversationId);
+    await this.#harness.commit(async (tx) => {
+      const doc = await tx.doc(ReviewedDoc, conversationId);
+      for (const { url, title, notes, publishedDate } of sources) {
+        const index = doc.sources.findIndex((source) => source.url === url);
+        if (index >= 0) doc.sources.splice(index, 1);
+        // Stored documents are JSON: leave the date out rather than set it to undefined.
+        doc.sources.push({ url, title, notes, ...(publishedDate ? { publishedDate } : {}) });
+      }
+      const excess = doc.sources.length - MAX_REVIEWED;
+      if (excess > 0) doc.sources.splice(0, excess);
+    }, context);
   }
 
   /** The learner's own text; no model-facing path may call this. */

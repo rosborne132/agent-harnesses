@@ -3,11 +3,14 @@ import { complete, type Llm } from "./llm.ts";
 import { type Note, renderNote } from "./note.ts";
 import {
   AREAS_PROMPT,
+  citedOnly,
   EXPLAIN_PROMPT,
   FEEDBACK_PROMPT,
   linkCitations,
+  NOT_COVERED,
   OVERVIEW_PROMPT,
   parseAreas,
+  REVIEW_PROMPT,
   sourcesBlock,
 } from "./prompts.ts";
 import type { SearchClient } from "./search.ts";
@@ -79,24 +82,34 @@ export class Session {
       sources,
       signal,
     );
-    await this.#save(sources, { overview: linkCitations(text, sources) });
+    await this.#deps.store.update(this.#opened().conversationId, {
+      overview: linkCitations(text, sources),
+    });
+    await this.#recordSources(sources);
     this.#answered("Overview", text, sources);
     await this.suggest(signal);
   }
 
-  /** Research and explain an area or the learner's own question. */
+  /**
+   * Explain an area or the learner's own question, from the pages already read when they cover it and from a new
+   * web search when they do not.
+   */
   async dig(question: string, signal?: AbortSignal): Promise<void> {
     const { title } = this.#opened();
-    const sources = await this.#research(title, `${title}: ${question}`, signal);
-    const text = await this.#write(
-      EXPLAIN_PROMPT,
-      // The last answer lets follow-ups like "why?" make sense.
-      `Topic: ${title}\nPrevious explanation: ${this.#lastAnswer.slice(0, 1500)}\nQuestion: ${question}`,
-      sources,
-      signal,
-    );
+    // The last answer lets follow-ups like "why?" make sense.
+    const request = `Topic: ${title}\nPrevious explanation: ${this.#lastAnswer.slice(0, 1500)}\nQuestion: ${question}`;
+    let answer = await this.#fromReviewed(request, signal);
+    if (!answer) {
+      const sources = await this.#research(title, `${title}: ${question}`, signal);
+      const text = await this.#write(EXPLAIN_PROMPT, request, sources, signal);
+      await this.#recordSources(sources);
+      answer = { text, sources };
+    }
+    const { text, sources } = answer;
     const body = linkCitations(text, sources);
-    await this.#save(sources, { sections: [{ title: question, body }] });
+    await this.#deps.store.update(this.#opened().conversationId, {
+      sections: [{ title: question, body }],
+    });
     this.#answered(question, text, sources);
     await this.suggest(signal);
   }
@@ -154,7 +167,25 @@ export class Session {
       const reasons = [...new Set(skipped.map((entry) => entry.reason))].join("; ");
       throw new Error(`No usable sources for "${query}". ${reasons}`);
     }
+    await this.#deps.store.remember(this.#opened().conversationId, notes);
     return notes;
+  }
+
+  /** An answer from the pages already read, or `undefined` when there are none or they do not cover it. */
+  async #fromReviewed(request: string, signal?: AbortSignal) {
+    const reviewed = await this.#deps.store.reviewed(this.#opened().conversationId);
+    if (reviewed.length === 0) return undefined;
+    this.#status("Checking the sources already read...");
+    const reply = await complete(
+      this.#writer,
+      REVIEW_PROMPT,
+      `${request}\n\n${sourcesBlock(reviewed)}`,
+      signal,
+    );
+    const cited = citedOnly(reply, reviewed);
+    // An answer that cites nothing did not come from the sources.
+    if (reply.includes(NOT_COVERED) || cited.sources.length === 0) return undefined;
+    return cited;
   }
 
   async #write(system: string, request: string, sources: SourceNote[], signal?: AbortSignal) {
@@ -162,12 +193,11 @@ export class Session {
     return complete(this.#writer, system, `${request}\n\n${sourcesBlock(sources)}`, signal);
   }
 
-  async #save(sources: SourceNote[], update: Parameters<TopicStore["update"]>[1]): Promise<void> {
-    const { conversationId } = this.#opened();
+  /** Only for pages just fetched, so the note's "read" dates stay true. */
+  async #recordSources(sources: SourceNote[]): Promise<void> {
     const readDate = this.#deps.today?.() ?? localDate();
-    await this.#deps.store.update(conversationId, update);
     await this.#deps.store.recordSources(
-      conversationId,
+      this.#opened().conversationId,
       sources.map(({ url, title }) => ({ url, title, readDate })),
     );
   }

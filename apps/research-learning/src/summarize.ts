@@ -11,12 +11,12 @@ Write at most 8 short bullet points about the topic, using only what the page sa
 Include how the page defines the topic and any claim others might disagree with.
 If the page says nothing useful about the topic, reply with exactly ${NOT_RELEVANT}.`;
 
-export interface SourceNote {
+export type SourceNote = {
   url: string;
   title: string;
   publishedDate?: string;
   notes: string;
-}
+};
 
 export interface Summaries {
   notes: SourceNote[];

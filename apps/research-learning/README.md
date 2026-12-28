@@ -13,6 +13,8 @@ suggestions and explain-back feedback; the local model still reads pages. Your t
 explain back, and the page notes are sent to Google. On the free tier Google uses them to improve its products.
 Without a key everything is local.
 
+The Google agent project is managed in [Google AI Studio](https://aistudio.google.com/projects).
+
 ```bash
 pnpm --filter @agent-harnesses/research-learning start "agent harness"
 ```
@@ -22,7 +24,8 @@ Pick a numbered area or type a question. `e` explains the last answer back, `/mi
 
 Notes are stored in `.agent-state/research-learning.sqlite` (or `AGENT_STATE_DIR`), which git ignores.
 
-A new topic costs one Exa search for the overview and one for each area or question.
+A new topic costs one Exa search for the overview. An area or question is answered from the pages already read when
+they cover it, and costs another search only when they do not.
 
 ## How it works
 

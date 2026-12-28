@@ -55,7 +55,8 @@ Come with a topic you want to understand. Leave with a note you can return to.
 2. **Orient.** Search the web and give a short overview of how others describe the topic, including where they
    disagree. Cite sources.
 3. **Pick.** Offer 3-4 areas to go deeper. The last is always "Other": you type your own question.
-4. **Dig.** Research the chosen area and explain it. You ask follow-ups or push back.
+4. **Dig.** Explain the chosen area from the sources already read; search the web again only if they do not cover it.
+   You ask follow-ups or push back.
 5. **Loop.** Offer new areas based on what was just covered. After a dig, "Explain it back" is one of the choices;
    the agent points out gaps. A short quiz may be offered too. Stop at any time.
 6. **Note.** Update the topic's note, and suggest one source worth reading yourself.
@@ -85,6 +86,7 @@ reorganized as you learn, not appended to per session.
 
 - One conversation per topic, holding its note. A small session-wide index maps topic slug to conversation.
 - Resume from the note, not from the old transcript.
+- The notes on pages already read are kept per topic (the latest 20), so follow-ups can reuse them on later visits.
 - In the terminal, `/note` prints the note and `/export` writes it to a `.md` file. The later web page reads the same
   document.
 
@@ -100,6 +102,7 @@ The note contains:
 
 - **Models:** `qwen/qwen3.5-9b` in LM Studio reads pages (see `.agents/docs/local-models.md`). Writing and feedback
   use `gemini-4-hydrogen` when `GEMINI_API_KEY` is set, and the local model otherwise (changed 2026-12-27).
+- **Google project:** the Google agent project is managed in [Google AI Studio](https://aistudio.google.com/projects).
 - **Search:** Exa API (search and contents), called directly, behind a small interface. `EXA_API_KEY` comes from the
   environment; keys and usage are in the [dashboard](https://dashboard.exa.ai/home). Free tier is $10 of credit a
   month ([pricing](https://exa.ai/blog/exa-api-pricing), checked 2026-12-26).

@@ -12,7 +12,7 @@ import {
 } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { describe, expect, it } from "vitest";
-import { TopicStore } from "./topics.ts";
+import { MAX_REVIEWED, TopicStore } from "./topics.ts";
 
 const model = { provider: "faux", modelId: "faux" };
 
@@ -91,5 +91,34 @@ describe("TopicStore", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("TopicStore reviewed sources", () => {
+  it("replaces a page read again and drops the oldest past the limit", async () => {
+    const harness = await Harness.open(
+      new MemoryStorage(),
+      { models: createModels(), registry: createRegistry() },
+      context,
+    );
+    const store = new TopicStore(harness, { provider: "faux", modelId: "faux" });
+    const { conversationId } = await store.open("x");
+    const source = (id: number, notes = "old") => ({
+      url: `https://${id}.test`,
+      title: "t",
+      notes,
+    });
+
+    await store.remember(
+      conversationId,
+      Array.from({ length: MAX_REVIEWED }, (_, id) => source(id)),
+    );
+    await store.remember(conversationId, [source(0, "new"), source(MAX_REVIEWED)]);
+
+    const reviewed = await store.reviewed(conversationId);
+    expect(reviewed).toHaveLength(MAX_REVIEWED);
+    expect(reviewed.map((entry) => entry.url)).not.toContain("https://1.test");
+    expect(reviewed.at(-2)).toEqual(source(0, "new"));
+    await harness.close(context);
   });
 });

@@ -23,6 +23,11 @@ function reply(transcript: TranscriptContext) {
   if (sent.includes("You take notes")) return fauxAssistantMessage("- runs the loop");
   if (sent.includes("Suggest what")) return fauxAssistantMessage("1. **Tools**\n2. Memory");
   if (sent.includes("explains something back")) return fauxAssistantMessage("Good, but: tools?");
+  if (sent.includes("read earlier")) {
+    return fauxAssistantMessage(
+      sent.includes("Question: Why tools?") ? "NOT_COVERED" : "Tools are\u001b[2J functions [1].",
+    );
+  }
   if (sent.includes("introduce a topic")) return fauxAssistantMessage("It runs a loop [1] [7].");
   return fauxAssistantMessage("Tools are\u001b[2J functions [1].");
 }
@@ -88,7 +93,9 @@ describe("runChat", () => {
     ]);
 
     expect(run.prompts[0]).toContain("already know");
-    expect(run.queries).toEqual(["What is Agent harness?", "Agent harness: Tools"]);
+    // The picked area is answered from the overview's page, without a second search.
+    expect(run.queries).toEqual(["What is Agent harness?"]);
+    expect(run.output).toContain("Checking the sources already read");
     expect(run.output).toContain("3. Other");
     expect(run.output).toContain("Good, but: tools?");
     expect(run.output).toContain("Worth reading yourself: A page https://a.test");
@@ -111,6 +118,15 @@ describe("runChat", () => {
     expect(run.output).toContain("# Agent harness");
     expect(run.output).toContain("Pick a listed number");
     expect(run.output).toContain("/export");
+  });
+
+  it("answers from the pages read on an earlier visit", async () => {
+    await chat(["", "/quit"]);
+
+    const run = await chat(["", "1", "/quit"]);
+
+    expect(run.queries).toEqual([]);
+    expect(await run.session.markdown()).toContain("## Tools\n\n");
   });
 
   it("reports a step with no usable sources and saves nothing", async () => {
